@@ -2,6 +2,11 @@
 
 A full-stack web application designed to aggregate a user's recurring SaaS applications and streaming subscriptions, track renewal dates, and monitor monthly cash-flow burn. Built as part of the Quantiphi Vibe Coding Assessment.
 
+## 📸 Screenshots
+
+*(Please save your screenshots as `dashboard.png` in the root folder to display them here!)*
+![Dashboard Demo](./dashboard.png)
+
 ## 🚀 Tech Stack
 
 **Backend:**
@@ -21,8 +26,13 @@ A full-stack web application designed to aggregate a user's recurring SaaS appli
 
 - **Cost Uniformity Engine:** Automatically normalizes diverse billing cycles (Monthly vs. Yearly) to calculate the **Total Monthly Burn Rate**.
 - **Date Intersect Calculator:** Identifies upcoming renewals occurring within the next 7 days and flags them as urgent.
-- **"Vibe Check" Interactive UI:** Instantly toggle subscriptions between 'Active' and 'Paused' directly from the dashboard. Paused subscriptions are removed from the active burn rate calculations.
-- **Premium Design:** A responsive, modern dashboard utilizing dynamic animations and styled with Tailwind CSS.
+- **Interactive UI:** Instantly toggle subscriptions between 'Active' and 'Paused' directly from the dashboard. Paused subscriptions are removed from the active burn rate calculations.
+- **Glassmorphism Design:** A premium, fully responsive modern dashboard utilizing dynamic animations, backdrop blurs, and styled with Tailwind CSS.
+- **Multi-Currency Engine:** Instantly converts the entire dashboard's financial metrics into INR, USD, EUR, or GBP.
+- **Advanced Export System:** One-click export of subscription data to CSV, Excel (`.xlsx`), and formatted PDF reports.
+- **12-Month Predictive Analytics:** AI-style Area Chart that projects cumulative spending over the next 12 months based on active subscriptions.
+- **High-Performance Architecture:** Implements Spring Boot `@Cacheable` to reduce database load and serve metrics instantly.
+- **Automated Cron Jobs:** Background Spring `@Scheduled` tasks that scan for expiring subscriptions at midnight and trigger mock email alerts.
 - **Zero-Setup Database:** Runs seamlessly using an embedded H2 database for out-of-the-box data persistence.
 
 ## 🛠️ How to Run Locally
