@@ -3,13 +3,16 @@ import MetricCards from './MetricCards';
 import SubscriptionForm from './SubscriptionForm';
 import SubscriptionGrid from './SubscriptionGrid';
 import { fetchDashboardMetrics, fetchSubscriptions, toggleSubscriptionStatus } from '../services/api';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { FaSearch, FaInfoCircle, FaCheckCircle, FaDownload } from 'react-icons/fa';
+import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { FaSearch, FaInfoCircle, FaCheckCircle, FaDownload, FaFileExcel, FaFilePdf, FaFileCsv } from 'react-icons/fa';
 import { format } from 'date-fns';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A28CFE', '#FF66B2'];
 
-const Dashboard = () => {
+const Dashboard = ({ currencyData }) => {
     const [metrics, setMetrics] = useState(null);
     const [subscriptions, setSubscriptions] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -60,8 +63,53 @@ const Dashboard = () => {
         URL.revokeObjectURL(url);
     };
 
+    const exportToExcel = () => {
+        const worksheet = XLSX.utils.json_to_sheet(subscriptions.map(sub => ({
+            Service: sub.serviceName,
+            Category: sub.category,
+            Cost: `${currencyData.symbol}${(sub.cost * currencyData.rate).toFixed(2)}`,
+            'Billing Cycle': sub.billingCycle,
+            Status: sub.status,
+            'Renewal Date': format(new Date(sub.renewalDate), 'yyyy-MM-dd')
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Subscriptions");
+        XLSX.writeFile(workbook, "subscriptions_export.xlsx");
+    };
+
+    const exportToPDF = () => {
+        const doc = new jsPDF();
+        doc.text("Subscription Report", 14, 15);
+        
+        const tableColumn = ["Service", "Category", "Cost", "Billing Cycle", "Status", "Renewal Date"];
+        const tableRows = [];
+
+        subscriptions.forEach(sub => {
+            const rowData = [
+                sub.serviceName,
+                sub.category,
+                `${currencyData.symbol}${(sub.cost * currencyData.rate).toFixed(2)}`,
+                sub.billingCycle,
+                sub.status,
+                format(new Date(sub.renewalDate), 'yyyy-MM-dd')
+            ];
+            tableRows.push(rowData);
+        });
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 20,
+        });
+        doc.save("subscriptions_export.pdf");
+    };
+
     const pieData = metrics?.categoryBurnRate 
         ? Object.entries(metrics.categoryBurnRate).map(([name, value]) => ({ name, value }))
+        : [];
+
+    const projectionData = metrics?.monthlyProjection
+        ? Object.entries(metrics.monthlyProjection).map(([name, value]) => ({ name, value }))
         : [];
 
     if (loading && !metrics) {
@@ -74,21 +122,19 @@ const Dashboard = () => {
 
     return (
         <div className="space-y-4 md:space-y-6 animate-fade-in">
-            <MetricCards metrics={metrics} />
+            <MetricCards metrics={metrics} currencyData={currencyData} />
             
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
                 <div className="xl:col-span-2 space-y-4 md:space-y-6">
-                    <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
-                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 space-y-4 md:space-y-0">
-                            <div className="flex items-center space-x-3">
-                                <h2 className="text-xl font-bold">Active Subscriptions</h2>
-                                <button 
-                                    onClick={exportToCSV}
-                                    className="text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 px-3 py-1.5 rounded-lg flex items-center transition-colors font-medium shadow-sm"
-                                    title="Export to CSV"
-                                >
-                                    <FaDownload className="mr-1.5" /> Export
-                                </button>
+                    <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl p-4 md:p-6 rounded-2xl shadow-xl border border-white/20 dark:border-slate-700/50">
+                        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-4 md:mb-6 space-y-4 xl:space-y-0">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 className="text-xl font-extrabold tracking-tight">Active Subscriptions</h2>
+                                <div className="flex items-center bg-indigo-50 dark:bg-slate-900/50 rounded-lg p-1 shadow-inner border border-indigo-100/50 dark:border-slate-700/50">
+                                    <button onClick={exportToCSV} className="text-xs hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-1.5 rounded transition-all flex items-center shadow-sm" title="CSV"><FaFileCsv className="mr-1.5 text-blue-500" /> CSV</button>
+                                    <button onClick={exportToExcel} className="text-xs hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-1.5 rounded transition-all flex items-center shadow-sm" title="Excel"><FaFileExcel className="mr-1.5 text-emerald-500" /> Excel</button>
+                                    <button onClick={exportToPDF} className="text-xs hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-1.5 rounded transition-all flex items-center shadow-sm" title="PDF"><FaFilePdf className="mr-1.5 text-rose-500" /> PDF</button>
+                                </div>
                             </div>
                             <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 w-full md:w-auto">
                                 <div className="relative w-full sm:w-64">
@@ -111,17 +157,17 @@ const Dashboard = () => {
                                 </select>
                             </div>
                         </div>
-                        <SubscriptionGrid subscriptions={subscriptions} onToggle={handleToggle} />
+                        <SubscriptionGrid subscriptions={subscriptions} onToggle={handleToggle} currencyData={currencyData} />
                     </div>
                 </div>
 
                 <div className="space-y-4 md:space-y-6">
-                    <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
-                        <h2 className="text-xl font-bold mb-4">Add Subscription</h2>
-                        <SubscriptionForm onAdded={loadData} />
+                    <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl p-4 md:p-6 rounded-2xl shadow-xl border border-white/20 dark:border-slate-700/50">
+                        <h2 className="text-xl font-extrabold tracking-tight mb-4">Add Subscription</h2>
+                        <SubscriptionForm onAdded={loadData} currencyData={currencyData} />
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
+                    <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl p-4 md:p-6 rounded-2xl shadow-xl border border-white/20 dark:border-slate-700/50">
                         <h2 className="text-xl font-bold mb-4">Spending by Category</h2>
                         <div className="h-64">
                             {pieData.length > 0 ? (
@@ -140,9 +186,34 @@ const Dashboard = () => {
                                                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(value) => `₹${value.toFixed(2)}`} />
+                                        <RechartsTooltip formatter={(value) => `${currencyData.symbol}${(value * currencyData.rate).toFixed(2)}`} />
                                         <Legend />
                                     </PieChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl p-4 md:p-6 rounded-2xl shadow-xl border border-white/20 dark:border-slate-700/50">
+                        <h2 className="text-xl font-bold mb-4 flex items-center">12-Month Projection</h2>
+                        <div className="h-64">
+                            {projectionData.length > 0 ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={projectionData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8}/>
+                                                <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" className="dark:stroke-slate-700" />
+                                        <XAxis dataKey="name" tick={{fontSize: 10, fill: '#9ca3af'}} axisLine={false} tickLine={false} />
+                                        <YAxis tick={{fontSize: 10, fill: '#9ca3af'}} axisLine={false} tickLine={false} tickFormatter={(value) => `${currencyData.symbol}${(value * currencyData.rate).toFixed(0)}`} />
+                                        <RechartsTooltip formatter={(value) => `${currencyData.symbol}${(value * currencyData.rate).toFixed(2)}`} />
+                                        <Area type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
+                                    </AreaChart>
                                 </ResponsiveContainer>
                             ) : (
                                 <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>

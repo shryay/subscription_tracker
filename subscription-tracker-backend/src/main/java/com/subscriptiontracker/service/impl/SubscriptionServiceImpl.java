@@ -15,6 +15,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -27,6 +29,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final DashboardMapper dashboardMapper;
 
     @Override
+    @CacheEvict(value = "metrics", allEntries = true)
     public SubscriptionResponse createSubscription(SubscriptionRequest request) {
         Subscription subscription = Subscription.builder()
                 .serviceName(request.getServiceName())
@@ -61,6 +64,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
+    @CacheEvict(value = "metrics", allEntries = true)
     public SubscriptionResponse toggleSubscriptionStatus(Long id) {
         Subscription subscription = subscriptionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found with id: " + id));
@@ -77,6 +81,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
+    @Cacheable("metrics")
     public DashboardResponse getDashboardMetrics() {
         // BOUNDED QUERY for metrics
         List<Subscription> subscriptions = subscriptionRepository.findAll(PageRequest.of(0, 1000)).getContent();

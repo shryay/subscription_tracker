@@ -17,6 +17,7 @@ public class DashboardResponse {
     private Long activeSubscriptions;
     private Long pausedSubscriptions;
     private Map<String, Double> categoryBurnRate;
+    private Map<String, Double> monthlyProjection;
     private List<String> insights;
 
 }

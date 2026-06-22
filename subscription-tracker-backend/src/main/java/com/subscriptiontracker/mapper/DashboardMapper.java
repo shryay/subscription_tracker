@@ -7,6 +7,8 @@ import com.subscriptiontracker.util.CostCalculator;
 import com.subscriptiontracker.util.DateCalculator;
 import org.springframework.stereotype.Component;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Component
@@ -47,6 +49,17 @@ public class DashboardMapper {
              insights.add(upcomingRenewalsCount + " renewals coming up soon");
         }
 
+        Map<String, Double> monthlyProjection = new LinkedHashMap<>();
+        if (totalMonthlyBurnRate > 0) {
+            YearMonth currentMonth = YearMonth.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM yy");
+            double cumulativeSpend = 0.0;
+            for (int i = 0; i < 12; i++) {
+                cumulativeSpend += totalMonthlyBurnRate;
+                monthlyProjection.put(currentMonth.plusMonths(i).format(formatter), cumulativeSpend);
+            }
+        }
+
         return DashboardResponse.builder()
                 .monthlyBurnRate(totalMonthlyBurnRate)
                 .upcomingRenewals(upcomingRenewalsCount)
@@ -54,6 +67,7 @@ public class DashboardMapper {
                 .activeSubscriptions(activeCount)
                 .pausedSubscriptions(pausedCount)
                 .categoryBurnRate(categoryBurnRate)
+                .monthlyProjection(monthlyProjection)
                 .insights(insights)
                 .build();
     }
