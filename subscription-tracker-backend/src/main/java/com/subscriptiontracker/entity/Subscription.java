@@ -10,7 +10,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "subscriptions")
+@Table(name = "subscriptions", indexes = {
+        @Index(name = "idx_status", columnList = "status"),
+        @Index(name = "idx_renewal_date", columnList = "renewalDate")
+})
 @Getter
 @Setter
 @NoArgsConstructor
