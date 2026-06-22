@@ -1,6 +1,10 @@
 # 🚀 SubTrack: Intelligent Subscription & Renewal Dashboard
 
-![Dashboard Demo](./dashboard.png)
+![Subscription Tracker](https://i.ibb.co/0RRTy9Fx/Screenshot-1453.png)
+
+![Subscription Tracker](https://i.ibb.co/ZzN1jHwx/Screenshot-1454.png)
+
+![Subscription Tracker](https://i.ibb.co/TqN5GMj4/Screenshot-1455.png)
 
 A full-stack web application designed to aggregate a user's recurring SaaS applications, cloud infrastructure, and streaming subscriptions. **SubTrack** provides deep visibility into monthly cash-flow burn, automated renewal tracking, and predictive analytics. 
 
