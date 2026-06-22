@@ -1,5 +1,5 @@
 import React from 'react';
-import { DollarSign, AlertTriangle, List, PauseCircle } from 'lucide-react';
+import { FaWallet, FaExclamationTriangle, FaListUl, FaPauseCircle } from 'react-icons/fa';
 
 const MetricCards = ({ metrics }) => {
     if (!metrics) return null;
@@ -14,7 +14,7 @@ const MetricCards = ({ metrics }) => {
                     </h3>
                 </div>
                 <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-full text-blue-600 dark:text-blue-300 shadow-inner">
-                    <DollarSign className="w-6 h-6" />
+                    <FaWallet className="w-6 h-6" />
                 </div>
             </div>
 
@@ -26,7 +26,7 @@ const MetricCards = ({ metrics }) => {
                     </h3>
                 </div>
                 <div className="p-3 bg-amber-100 dark:bg-amber-900 rounded-full text-amber-600 dark:text-amber-300 shadow-inner">
-                    <AlertTriangle className="w-6 h-6" />
+                    <FaExclamationTriangle className="w-6 h-6" />
                 </div>
             </div>
 
@@ -38,7 +38,7 @@ const MetricCards = ({ metrics }) => {
                     </h3>
                 </div>
                 <div className="p-3 bg-teal-100 dark:bg-teal-900 rounded-full text-teal-600 dark:text-teal-300 shadow-inner">
-                    <List className="w-6 h-6" />
+                    <FaListUl className="w-6 h-6" />
                 </div>
             </div>
 
@@ -50,7 +50,7 @@ const MetricCards = ({ metrics }) => {
                     </h3>
                 </div>
                 <div className="p-3 bg-gray-200 dark:bg-gray-700 rounded-full text-gray-600 dark:text-gray-300 shadow-inner">
-                    <PauseCircle className="w-6 h-6" />
+                    <FaPauseCircle className="w-6 h-6" />
                 </div>
             </div>
         </div>

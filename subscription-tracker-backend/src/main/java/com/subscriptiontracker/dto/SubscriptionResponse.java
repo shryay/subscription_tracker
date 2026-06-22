@@ -4,12 +4,15 @@ import com.subscriptiontracker.enums.BillingCycle;
 import com.subscriptiontracker.enums.Category;
 import com.subscriptiontracker.enums.SubscriptionStatus;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
 
 import java.time.LocalDate;
 
-@Data
+@Value
 @Builder
+@Jacksonized
 public class SubscriptionResponse {
 
     private Long id;

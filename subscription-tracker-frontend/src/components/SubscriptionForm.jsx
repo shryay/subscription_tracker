@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createSubscription } from '../services/api';
-import { PlusCircle } from 'lucide-react';
+import { FaPlusCircle } from 'react-icons/fa';
 
 const CATEGORIES = ['STREAMING', 'PRODUCTIVITY', 'CLOUD', 'EDUCATION', 'FITNESS', 'OTHER'];
 const CYCLES = ['MONTHLY', 'YEARLY'];
@@ -112,7 +112,7 @@ const SubscriptionForm = ({ onAdded }) => {
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 ) : (
                     <>
-                        <PlusCircle className="w-5 h-5 mr-2" /> Add Subscription
+                        <FaPlusCircle className="w-5 h-5 mr-2" /> Add Subscription
                     </>
                 )}
             </button>

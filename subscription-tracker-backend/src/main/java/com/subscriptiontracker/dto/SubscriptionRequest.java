@@ -4,11 +4,15 @@ import com.subscriptiontracker.enums.BillingCycle;
 import com.subscriptiontracker.enums.Category;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
 
 import java.time.LocalDate;
 
-@Data
+@Value
+@Builder
+@Jacksonized
 public class SubscriptionRequest {
 
     @NotBlank

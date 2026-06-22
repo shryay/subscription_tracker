@@ -1,12 +1,14 @@
 package com.subscriptiontracker.dto;
 
 import lombok.Builder;
-import lombok.Data;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
 import java.util.List;
 import java.util.Map;
 
-@Data
+@Value
 @Builder
+@Jacksonized
 public class DashboardResponse {
 
     private Double monthlyBurnRate;

@@ -4,18 +4,18 @@ import com.subscriptiontracker.dto.DashboardResponse;
 import com.subscriptiontracker.dto.SubscriptionRequest;
 import com.subscriptiontracker.dto.SubscriptionResponse;
 import com.subscriptiontracker.entity.Subscription;
-import com.subscriptiontracker.enums.Category;
 import com.subscriptiontracker.enums.SubscriptionStatus;
 import com.subscriptiontracker.exception.ResourceNotFoundException;
+import com.subscriptiontracker.mapper.DashboardMapper;
+import com.subscriptiontracker.mapper.SubscriptionMapper;
 import com.subscriptiontracker.repository.SubscriptionRepository;
 import com.subscriptiontracker.service.SubscriptionService;
-import com.subscriptiontracker.util.CostCalculator;
-import com.subscriptiontracker.util.DateCalculator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 public class SubscriptionServiceImpl implements SubscriptionService {
 
     private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionMapper subscriptionMapper;
+    private final DashboardMapper dashboardMapper;
 
     @Override
     public SubscriptionResponse createSubscription(SubscriptionRequest request) {
@@ -36,7 +38,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .build();
 
         Subscription savedSubscription = subscriptionRepository.save(subscription);
-        return mapToResponse(savedSubscription);
+        return subscriptionMapper.toResponse(savedSubscription);
     }
 
     @Override
@@ -46,13 +48,15 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         if (keyword != null && !keyword.isEmpty()) {
             subscriptions = subscriptionRepository.findByServiceNameContainingIgnoreCase(keyword);
         } else if ("renewal".equalsIgnoreCase(sortBy)) {
-            subscriptions = subscriptionRepository.findAll(Sort.by("renewalDate"));
+            // BOUNDED QUERY: limit to 100 results instead of unbounded findAll()
+            subscriptions = subscriptionRepository.findAll(PageRequest.of(0, 100, Sort.by("renewalDate"))).getContent();
         } else {
-            subscriptions = subscriptionRepository.findAll();
+            // BOUNDED QUERY: limit to 100 results
+            subscriptions = subscriptionRepository.findAll(PageRequest.of(0, 100)).getContent();
         }
 
         return subscriptions.stream()
-                .map(this::mapToResponse)
+                .map(subscriptionMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
@@ -69,84 +73,22 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
         subscription.setLastStatusChangedAt(java.time.LocalDateTime.now());
         Subscription updatedSubscription = subscriptionRepository.save(subscription);
-        return mapToResponse(updatedSubscription);
+        return subscriptionMapper.toResponse(updatedSubscription);
     }
 
     @Override
     public DashboardResponse getDashboardMetrics() {
-        List<Subscription> subscriptions = subscriptionRepository.findAll();
-        
-        double totalMonthlyBurnRate = 0.0;
-        long upcomingRenewalsCount = 0;
-        long activeCount = 0;
-        long pausedCount = 0;
-        Map<String, Double> categoryBurnRate = new HashMap<>();
-        List<String> insights = new ArrayList<>();
-
-        for (Subscription sub : subscriptions) {
-            if (sub.getStatus() == SubscriptionStatus.ACTIVE) {
-                activeCount++;
-                double monthlyCost = CostCalculator.calculateMonthlyCost(sub.getCost(), sub.getBillingCycle());
-                totalMonthlyBurnRate += monthlyCost;
-                
-                String categoryName = sub.getCategory() != null ? sub.getCategory().name() : "OTHER";
-                categoryBurnRate.put(categoryName, categoryBurnRate.getOrDefault(categoryName, 0.0) + monthlyCost);
-
-                long daysRemaining = DateCalculator.calculateDaysRemaining(sub.getRenewalDate());
-                if (DateCalculator.isRenewingSoon(daysRemaining)) {
-                    upcomingRenewalsCount++;
-                    insights.add(sub.getServiceName() + " renews in " + daysRemaining + " days");
-                }
-            } else {
-                pausedCount++;
-            }
-        }
-        
-        if (!categoryBurnRate.isEmpty()) {
-            Map.Entry<String, Double> maxCategory = Collections.max(categoryBurnRate.entrySet(), Map.Entry.comparingByValue());
-            insights.add(maxCategory.getKey() + " subscriptions contribute most to spending");
-        }
-        if (upcomingRenewalsCount > 0) {
-             insights.add(upcomingRenewalsCount + " renewals coming up soon");
-        }
-
-        return DashboardResponse.builder()
-                .monthlyBurnRate(totalMonthlyBurnRate)
-                .upcomingRenewals(upcomingRenewalsCount)
-                .totalSubscriptions((long) subscriptions.size())
-                .activeSubscriptions(activeCount)
-                .pausedSubscriptions(pausedCount)
-                .categoryBurnRate(categoryBurnRate)
-                .insights(insights)
-                .build();
+        // BOUNDED QUERY for metrics
+        List<Subscription> subscriptions = subscriptionRepository.findAll(PageRequest.of(0, 1000)).getContent();
+        return dashboardMapper.toResponse(subscriptions);
     }
     
     @Override
     public List<SubscriptionResponse> getRenewalCalendar() {
-        return subscriptionRepository.findAll(Sort.by("renewalDate")).stream()
+        return subscriptionRepository.findAll(PageRequest.of(0, 100, Sort.by("renewalDate"))).getContent()
+                .stream()
                 .filter(sub -> sub.getStatus() == SubscriptionStatus.ACTIVE)
-                .map(this::mapToResponse)
+                .map(subscriptionMapper::toResponse)
                 .collect(Collectors.toList());
-    }
-
-    private SubscriptionResponse mapToResponse(Subscription subscription) {
-        Double monthlyCost = CostCalculator.calculateMonthlyCost(subscription.getCost(), subscription.getBillingCycle());
-        Long daysRemaining = DateCalculator.calculateDaysRemaining(subscription.getRenewalDate());
-        boolean renewingSoon = DateCalculator.isRenewingSoon(daysRemaining);
-        String renewalRisk = DateCalculator.calculateRenewalRisk(daysRemaining);
-
-        return SubscriptionResponse.builder()
-                .id(subscription.getId())
-                .serviceName(subscription.getServiceName())
-                .cost(subscription.getCost())
-                .billingCycle(subscription.getBillingCycle())
-                .category(subscription.getCategory())
-                .renewalDate(subscription.getRenewalDate())
-                .status(subscription.getStatus())
-                .monthlyCost(monthlyCost)
-                .daysRemaining(daysRemaining)
-                .renewingSoon(renewingSoon)
-                .renewalRisk(renewalRisk)
-                .build();
     }
 }

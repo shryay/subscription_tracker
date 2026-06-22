@@ -1,5 +1,6 @@
 import React from 'react';
 import { format } from 'date-fns';
+import { FaExclamationTriangle, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
 
 const RiskBadge = ({ risk }) => {
     const styles = {
@@ -9,9 +10,9 @@ const RiskBadge = ({ risk }) => {
     };
     
     const labels = {
-        CRITICAL: "🔴 Critical",
-        WARNING: "🟠 Warning",
-        SAFE: "🟢 Safe"
+        CRITICAL: <><FaExclamationTriangle className="inline w-3 h-3 mr-1 mb-0.5" /> Critical</>,
+        WARNING: <><FaExclamationCircle className="inline w-3 h-3 mr-1 mb-0.5" /> Warning</>,
+        SAFE: <><FaCheckCircle className="inline w-3 h-3 mr-1 mb-0.5" /> Safe</>
     };
 
     return (
@@ -33,7 +34,7 @@ const SubscriptionGrid = ({ subscriptions, onToggle }) => {
 
     return (
         <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
-            <table className="w-full text-left border-collapse bg-white dark:bg-gray-800">
+            <table className="w-full min-w-[800px] text-left border-collapse bg-white dark:bg-gray-800">
                 <thead>
                     <tr className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700 text-xs uppercase tracking-wider font-semibold text-gray-500 dark:text-gray-400">
                         <th className="p-4">Service</th>
@@ -41,7 +42,7 @@ const SubscriptionGrid = ({ subscriptions, onToggle }) => {
                         <th className="p-4">Cost / Cycle</th>
                         <th className="p-4">Renewal Date</th>
                         <th className="p-4 text-center">Status</th>
-                        <th className="p-4 text-right">Vibe Check (Active)</th>
+                        <th className="p-4 text-right">Active (Toggle)</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
